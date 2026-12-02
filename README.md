@@ -75,6 +75,7 @@ Run these from the root of your solutions repository. A `solve` or `submit` that
 | --- | --- |
 | `pnpm solve` | Builds and runs the next puzzle you haven't solved. |
 | `pnpm solve [day] [level]` | Builds and runs a specific puzzle (level defaults to 1), e.g. `pnpm solve 4 2`. |
+| `pnpm day <day> [level]` | Same as `pnpm solve`, e.g. `pnpm day 1 1` for day 1 level 1 and `pnpm day 1 2` for level 2. |
 | `pnpm submit` | Runs the next unsolved puzzle and submits the answer. |
 | `pnpm submit [day] [level]` | Runs and submits a specific puzzle, e.g. `pnpm submit 3 2`. |
 | `pnpm stats` | Prints your progress table. `pnpm stats --save` also writes it to your README. |

@@ -14,7 +14,10 @@ Run the `expect`s in a solution with `roc test src/day_XX.roc`, or run every lev
 See [advent-of-code-runner-roc](https://github.com/ThinkSalat/advent-of-code-runner-roc) for more information.
 
 ### `pnpm solve [day] [level]`
-Solve the specified puzzle and output the answer.
+Solve the specified puzzle and output the answer and how long your solution took.
+
+### `pnpm day <day> [level]`
+Shorthand for `pnpm solve`: `pnpm day 1 1` runs day 1 level 1, `pnpm day 1 2` runs level 2.
 
 ### `pnpm submit [day] [level]`
 Submit the answer for the specified puzzle to advent of code.

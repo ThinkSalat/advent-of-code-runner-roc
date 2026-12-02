@@ -61,6 +61,7 @@ describe('initialize', () => {
         description: 'Solutions to Advent of Code 2026',
         scripts: {
           solve: 'advent-of-code-runner-roc solve',
+          day: 'advent-of-code-runner-roc solve',
           submit: 'advent-of-code-runner-roc submit',
           stats: 'advent-of-code-runner-roc stats',
           auth: 'advent-of-code-runner-roc auth',

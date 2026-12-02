@@ -42,6 +42,8 @@ export const createPackageJson = async (year) => {
     scripts: {
       ...originalPackageJson.scripts,
       solve: 'advent-of-code-runner-roc solve',
+      // shorthand for solve: `pnpm day 1 2` runs day 1 level 2.
+      day: 'advent-of-code-runner-roc solve',
       submit: 'advent-of-code-runner-roc submit',
       stats: 'advent-of-code-runner-roc stats',
       auth: 'advent-of-code-runner-roc auth',
