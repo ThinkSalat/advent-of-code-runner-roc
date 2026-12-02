@@ -79,8 +79,10 @@ Run these from the root of your solutions repository. A `solve` or `submit` that
 | `pnpm submit [day] [level]` | Runs and submits a specific puzzle, e.g. `pnpm submit 3 2`. |
 | `pnpm stats` | Prints your progress table. `pnpm stats --save` also writes it to your README. |
 | `pnpm auth` | Updates the authentication token stored in `.env`. |
-| `pnpm import <day> <level> <answer>` | Records an answer you got right outside this CLI. Add `--no-confirm` to skip the prompt; wrap answers with spaces in quotes, and use `--` before negative numbers (`pnpm import -- 1 1 -12345`). |
-| `pnpm help` | Prints the CLI help. |
+| `pnpm run import <day> <level> <answer>` | Records an answer you got right outside this CLI. Add `--no-confirm` to skip the prompt; wrap answers with spaces in quotes, and use `--` before negative numbers (`pnpm run import -- 1 1 -12345`). |
+| `pnpm run help` | Prints the CLI help. |
+
+`import` and `help` need `pnpm run` because `pnpm import` and `pnpm help` are built-in pnpm commands.
 
 Level two of a puzzle can only be solved once level one has been answered correctly, and the last day of each event has a single level.
 
