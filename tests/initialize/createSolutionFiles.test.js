@@ -14,7 +14,6 @@ jest.unstable_mockModule('src/initialize/replaceTokens.js', () => ({
 }));
 jest.unstable_mockModule('src/solutions/solutionRunner.js', () => ({
   getSolutionFileName: jest.fn(),
-  getModuleName: jest.fn(),
 }));
 
 // import after mocks set up
@@ -24,7 +23,7 @@ const { createSolutionFiles } = await import(
   '../../src/initialize/createSolutionFiles.js'
 );
 const { replaceTokens } = await import('../../src/initialize/replaceTokens.js');
-const { getSolutionFileName, getModuleName } = await import(
+const { getSolutionFileName } = await import(
   '../../src/solutions/solutionRunner.js'
 );
 
@@ -181,23 +180,6 @@ describe('initialize', () => {
         ([name, content]) => name === days.at(-1) && content === lastDayContents
       );
       expect(writes.length).toBe(1);
-    });
-
-    test('replaces day, year and module tokens', async () => {
-      getConfigValue.mockImplementation((key) =>
-        key === 'aoc.validation.days' ? [1, 2] : undefined
-      );
-      readFile.mockResolvedValue('TEMPLATE');
-      getModuleName.mockImplementation((day) => `Day0${day}`);
-
-      await createSolutionFiles(2022);
-
-      const tokens = replaceTokens.mock.calls[0][0].map(({ match }) => match);
-      expect(tokens).toEqual(['{{day}}', '{{year}}', '{{module}}']);
-      expect(replaceTokens.mock.calls.map(([, args]) => args)).toEqual([
-        { year: 2022, day: 1, module: 'Day01' },
-        { year: 2022, day: 2, module: 'Day02' },
-      ]);
     });
   });
 });

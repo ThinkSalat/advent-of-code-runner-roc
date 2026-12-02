@@ -43,15 +43,32 @@ export class UserSolutionBuildError extends Error {
  * Error raised if users solution returns an empty answer.
  */
 export class UserSolutionAnswerInvalidError extends Error {
-  constructor(fileName, functionName, ...args) {
+  constructor(fileName, level, ...args) {
     super(
       [
-        `Your ${functionName} returned an empty answer.`,
+        `Your solution for level ${level} returned an empty answer.`,
         `at ${pathToFileURL(fileName)}`,
       ].join('\n    '),
       ...args
     );
     this.name = 'UserSolutionAnswerInvalidError';
+  }
+}
+
+/**
+ * Error raised if the users program does not print what AoC.solve! prints.
+ */
+export class UserSolutionOutputInvalidError extends Error {
+  constructor(fileName, stdout, ...args) {
+    super(
+      [
+        'Your program did not print a runtime and an answer. Its main! must call AoC.solve!.',
+        `at ${pathToFileURL(fileName)}`,
+        stdout ? `It printed:\n${stdout.trim()}` : 'It printed nothing.',
+      ].join('\n    '),
+      ...args
+    );
+    this.name = 'UserSolutionOutputInvalidError';
   }
 }
 
@@ -83,7 +100,7 @@ const withOriginalErrorStack = (message, originalError) =>
   ].join('\n');
 
 /**
- * Error raised if a users solution exits unsuccessfully (crash, Err from main!, etc).
+ * Error raised if a users solution exits unsuccessfully (crash, Err from a level, etc).
  */
 export class UserSolutionThrewError extends Error {
   constructor(cause) {

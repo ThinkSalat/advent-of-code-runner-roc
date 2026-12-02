@@ -7,6 +7,7 @@ import {
   UserSolutionAnswerInvalidError,
   UserSolutionBuildError,
   UserSolutionFileNotFoundError,
+  UserSolutionOutputInvalidError,
   UserSolutionThrewError,
 } from '../../src/errors/solutionWorkerErrors.js';
 import { mockConfig, mockLogger } from '../mocks.js';
@@ -17,24 +18,17 @@ const loggerMock = mockLogger();
 jest.unstable_mockModule('fs-extra/esm', () => ({
   pathExists: jest.fn(),
   ensureDir: jest.fn(),
-  outputFile: jest.fn(),
-  remove: jest.fn(),
 }));
 jest.unstable_mockModule('node:child_process', () => ({ spawn: jest.fn() }));
 
 const { spawn } = await import('node:child_process');
-const { pathExists, ensureDir, outputFile, remove } = await import(
-  'fs-extra/esm'
-);
+const { pathExists, ensureDir } = await import('fs-extra/esm');
 const {
   execute,
   buildSolution,
-  createEntrySource,
-  getModuleName,
   getSolutionFileName,
-  getEntryFileName,
   getBinaryFileName,
-  parseProgramOutput,
+  parseSolveOutput,
   assertLevelIsValid,
   runProcess,
 } = await import('../../src/solutions/solutionRunner.js');
@@ -44,7 +38,6 @@ const config = {
   'paths.buildDir': 'build-dir',
   'roc.command': 'roc',
   'roc.opt': 'speed',
-  'roc.platform': 'PLATFORM-URL',
   'aoc.validation.levels': [1, 2],
 };
 
@@ -84,39 +77,23 @@ describe('solutionRunner', () => {
     process.env = origEnv;
   });
 
-  describe('getModuleName()', () => {
-    test.each([
-      [1, 'Day01'],
-      [12, 'Day12'],
-      [25, 'Day25'],
-    ])('day %s is %s', (day, expected) => {
-      expect(getModuleName(day)).toBe(expected);
-    });
-  });
-
   describe('getSolutionFileName()', () => {
-    test('returns module file in solutions dir', () => {
-      expect(getSolutionFileName(1)).toBe(join('src-dir', 'Day01.roc'));
-      expect(getSolutionFileName(12)).toBe(join('src-dir', 'Day12.roc'));
-    });
-  });
-
-  describe('getEntryFileName()', () => {
-    test('returns hidden file next to the solution', () => {
-      expect(getEntryFileName(3, 2)).toBe(join('src-dir', '.aocr-Day03-2.roc'));
+    test('returns roc file in solutions dir', () => {
+      expect(getSolutionFileName(1)).toBe(join('src-dir', 'day_01.roc'));
+      expect(getSolutionFileName(12)).toBe(join('src-dir', 'day_12.roc'));
     });
   });
 
   describe('getBinaryFileName()', () => {
     test('adds .exe on windows', () => {
-      expect(getBinaryFileName(3, 1, 'win32')).toBe(
-        join('build-dir', 'Day03-1.exe')
+      expect(getBinaryFileName(3, 'win32')).toBe(
+        join('build-dir', 'day_03.exe')
       );
     });
 
     test.each(['linux', 'darwin'])('no extension on %s', (platformName) => {
-      expect(getBinaryFileName(3, 2, platformName)).toBe(
-        join('build-dir', 'Day03-2')
+      expect(getBinaryFileName(3, platformName)).toBe(
+        join('build-dir', 'day_03')
       );
     });
   });
@@ -131,43 +108,20 @@ describe('solutionRunner', () => {
     });
   });
 
-  describe('createEntrySource()', () => {
+  describe('parseSolveOutput()', () => {
     test.each([
-      [1, 'level_one'],
-      [2, 'level_two'],
-    ])('level %s calls %s of the days module', (level, functionName) => {
-      const source = createEntrySource(4, level);
-      expect(source).toContain('pf: platform "PLATFORM-URL"');
-      expect(source).toContain('import Day04');
-      expect(source).toContain(`Day04.${functionName}(input).to_str()`);
-    });
-
-    test('prints the runtime before the answer', () => {
-      const source = createEntrySource(4, 1);
-      expect(source).toContain(
-        // eslint-disable-next-line no-template-curly-in-string
-        'Stdout.line!("aocr-runtime-ns:${runtime.to_nanos().to_str()}")?'
-      );
-      expect(source.indexOf('aocr-runtime-ns:')).toBeLessThan(
-        source.indexOf('Stdout.line!(answer)')
-      );
-    });
-  });
-
-  describe('parseProgramOutput()', () => {
-    test.each([
-      ['aocr-runtime-ns:123\n42\n', { runtimeNs: 123, answer: '42' }],
-      ['aocr-runtime-ns:5\r\n  abc  \r\n', { runtimeNs: 5, answer: 'abc' }],
-      ['aocr-runtime-ns:5\n\n', { runtimeNs: 5, answer: '' }],
-      ['other\naocr-runtime-ns:7\n9\n', { runtimeNs: 7, answer: '9' }],
+      ['123\n42\n', { runtimeNs: 123, answer: '42' }],
+      ['5\r\n  abc  \r\n', { runtimeNs: 5, answer: 'abc' }],
+      ['5\n\n', { runtimeNs: 5, answer: '' }],
+      ['7\nline 1\nline 2\n', { runtimeNs: 7, answer: 'line 1\nline 2' }],
     ])('parses %j', (stdout, expected) => {
-      expect(parseProgramOutput(stdout)).toEqual(expected);
+      expect(parseSolveOutput(stdout)).toEqual(expected);
     });
 
-    test.each(['42\n', '', undefined])(
-      'returns null without a runtime line: %j',
+    test.each(['42\n', 'abc\n42\n', '1.5\n42\n', '', undefined])(
+      'returns null for %j',
       (stdout) => {
-        expect(parseProgramOutput(stdout)).toBeNull();
+        expect(parseSolveOutput(stdout)).toBeNull();
       }
     );
   });
@@ -206,72 +160,62 @@ describe('solutionRunner', () => {
   });
 
   describe('buildSolution()', () => {
-    test('writes the entry program and builds it with roc', async () => {
-      spawn.mockReturnValueOnce(
-        fakeChild({ stdout: '0 errors and 0 warnings' })
-      );
+    test('runs roc build with output and opt', async () => {
+      spawn.mockReturnValueOnce(fakeChild({ code: 0 }));
 
-      const binary = await buildSolution(5, 2);
+      const binary = await buildSolution(5);
 
-      const entry = join('src-dir', '.aocr-Day05-2.roc');
       expect(ensureDir).toHaveBeenCalledWith('build-dir');
-      expect(outputFile).toHaveBeenCalledWith(
-        entry,
-        createEntrySource(5, 2),
-        'utf8'
-      );
-      expect(binary).toBe(getBinaryFileName(5, 2));
+      expect(binary).toBe(getBinaryFileName(5));
       expect(spawn).toHaveBeenCalledWith(
         'roc',
-        ['build', '--opt=speed', `--output=${binary}`, entry],
+        [
+          'build',
+          '--opt=speed',
+          `--output=${binary}`,
+          join('src-dir', 'day_05.roc'),
+        ],
         expect.any(Object)
       );
-      expect(remove).toHaveBeenCalledWith(entry);
       expect(loggerMock.warn).not.toHaveBeenCalled();
     });
 
-    test('logs warnings', async () => {
+    test('logs warnings when roc exits with 2', async () => {
       spawn.mockReturnValueOnce(
-        fakeChild({ stdout: '0 errors and 2 warnings' })
+        fakeChild({ stdout: '0 errors and 2 warnings', code: 2 })
       );
-      await buildSolution(5, 1);
-      expect(loggerMock.warn).toHaveBeenCalled();
+      await expect(buildSolution(5)).resolves.toBe(getBinaryFileName(5));
+      expect(loggerMock.warn).toHaveBeenCalledWith('0 errors and 2 warnings');
     });
 
-    test('succeeds and logs warnings if roc exits non zero for warnings only', async () => {
-      spawn.mockReturnValueOnce(
-        fakeChild({ stdout: '0 errors and 1 warning found', code: 1 })
-      );
-      await expect(buildSolution(5, 1)).resolves.toBe(getBinaryFileName(5, 1));
-      expect(loggerMock.warn).toHaveBeenCalled();
-    });
-
-    test('throws build error if roc reports errors', async () => {
-      spawn.mockReturnValueOnce(
-        fakeChild({ stdout: '1 error and 0 warnings found', code: 1 })
-      );
-      await expect(buildSolution(5, 1)).rejects.toThrow(UserSolutionBuildError);
-    });
-
-    test('throws build error and removes entry if roc build fails', async () => {
-      spawn.mockReturnValueOnce(
-        fakeChild({ stdout: 'TYPE MISMATCH', code: 1 })
-      );
-      await expect(buildSolution(5, 1)).rejects.toThrow(UserSolutionBuildError);
-      expect(remove).toHaveBeenCalledWith(join('src-dir', '.aocr-Day05-1.roc'));
-    });
+    test.each([1, 3, null])(
+      'throws build error when roc exits with %s',
+      async (code) => {
+        spawn.mockReturnValueOnce(fakeChild({ stdout: 'TYPE MISMATCH', code }));
+        await expect(buildSolution(5)).rejects.toThrow(UserSolutionBuildError);
+      }
+    );
 
     test('throws RocNotFoundError if roc is not installed', async () => {
       const error = Object.assign(new Error('spawn roc ENOENT'), {
         code: 'ENOENT',
       });
       spawn.mockReturnValueOnce(fakeChild({ error }));
-      await expect(buildSolution(5, 1)).rejects.toThrow(RocNotFoundError);
-      expect(remove).toHaveBeenCalled();
+      await expect(buildSolution(5)).rejects.toThrow(RocNotFoundError);
     });
   });
 
   describe('execute()', () => {
+    /**
+     * Mocks a successful build followed by a run with the given output.
+     */
+    const mockRun = (run) => {
+      pathExists.mockResolvedValueOnce(true);
+      const runChild = fakeChild(run);
+      spawn.mockReturnValueOnce(fakeChild()).mockReturnValueOnce(runChild);
+      return runChild;
+    };
+
     test.each([null, undefined, ''])(
       'throws if input is: "%s"',
       async (input) => {
@@ -294,58 +238,55 @@ describe('solutionRunner', () => {
       expect(spawn).not.toHaveBeenCalled();
     });
 
-    test('builds, runs binary with input, returns answer and runtime', async () => {
-      pathExists.mockResolvedValueOnce(true);
-      const runChild = fakeChild({ stdout: 'aocr-runtime-ns:4321\n1234\n' });
-      spawn
-        .mockReturnValueOnce(fakeChild({ stdout: 'built' }))
-        .mockReturnValueOnce(runChild);
+    test('builds, runs binary with level and input, returns answer and runtime', async () => {
+      const runChild = mockRun({ stdout: '4321\n1234\n' });
 
       const result = await execute(7, 2, 'INPUT');
 
       expect(spawn).toHaveBeenCalledTimes(2);
-      expect(spawn.mock.calls[1][0]).toBe(getBinaryFileName(7, 2));
-      expect(spawn.mock.calls[1][1]).toEqual([]);
+      expect(spawn.mock.calls[1][0]).toBe(getBinaryFileName(7));
+      expect(spawn.mock.calls[1][1]).toEqual(['2']);
       expect(runChild.stdin.end).toHaveBeenCalledWith('INPUT');
       expect(result).toEqual({ answer: '1234', runtimeNs: 4321 });
+      expect(loggerMock.warn).not.toHaveBeenCalled();
     });
 
-    test('returns the answer if the program exits non zero after printing it', async () => {
-      pathExists.mockResolvedValueOnce(true);
-      spawn
-        .mockReturnValueOnce(fakeChild())
-        .mockReturnValueOnce(
-          fakeChild({ stdout: 'aocr-runtime-ns:1\n99\n', code: 1 })
-        );
+    test('returns the answer and warns if the program exits 1 after printing it (dbg)', async () => {
+      mockRun({ stdout: '1\n99\n', stderr: '[ROC DBG] 5', code: 1 });
 
       const result = await execute(1, 1, 'INPUT');
 
       expect(result).toEqual({ answer: '99', runtimeNs: 1 });
+      expect(loggerMock.warn).toHaveBeenCalled();
     });
 
-    test('throws if program fails before printing its answer', async () => {
-      pathExists.mockResolvedValueOnce(true);
-      spawn
-        .mockReturnValueOnce(fakeChild())
-        .mockReturnValueOnce(
-          fakeChild({ stderr: 'Roc crashed: boom', code: 1 })
-        );
+    test('throws if the solution fails', async () => {
+      mockRun({
+        stderr: 'Program exited with error: LevelFailed(NotImplemented)',
+        code: 1,
+      });
 
+      const error = await execute(1, 1, 'INPUT').catch((e) => e);
+
+      expect(error).toBeInstanceOf(UserSolutionThrewError);
+      expect(error.message).toContain('LevelFailed(NotImplemented)');
+    });
+
+    test('throws if the program exits 0 without the solve output', async () => {
+      mockRun({ stdout: 'hello\n' });
       await expect(execute(1, 1, 'INPUT')).rejects.toThrow(
-        UserSolutionThrewError
+        UserSolutionOutputInvalidError
       );
     });
 
     test('throws if the answer is empty', async () => {
-      pathExists.mockResolvedValueOnce(true);
-      spawn
-        .mockReturnValueOnce(fakeChild())
-        .mockReturnValueOnce(fakeChild({ stdout: 'aocr-runtime-ns:1\n\n' }));
+      mockRun({ stdout: '1\n\n' });
 
       const error = await execute(1, 2, 'INPUT').catch((e) => e);
+
       expect(error).toBeInstanceOf(UserSolutionAnswerInvalidError);
       expect(error.message).toContain(
-        'Your level_two returned an empty answer.'
+        'Your solution for level 2 returned an empty answer.'
       );
     });
   });

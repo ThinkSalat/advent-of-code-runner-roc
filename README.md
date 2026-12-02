@@ -7,7 +7,7 @@ Based on [beakerandjake/advent-of-code-runner](https://github.com/beakerandjake/
 ## :mrs_claus: Features
 
 - Scaffolds an empty directory with a Roc solution file for every day of the event.
-- Builds your solution with `roc build`, runs it, and measures how long the run takes (the build is not timed).
+- Builds your solution with `roc build`, runs it, and times your solution (not the build or the program start-up).
 - Downloads and caches puzzle input files.
 - Submits answers to Advent of Code, tracks them, and prevents duplicate submissions.
 - Rate limits requests to the Advent of Code website.
@@ -51,10 +51,10 @@ your-repository-folder/
 ├── pnpm-lock.yaml
 ├── README.md
 ├── src/
-│   ├── Day01.roc
-│   ├── Day02.roc
+│   ├── day_01.roc
+│   ├── day_02.roc
 │   ├── ...
-│   └── Day12.roc       (Day25.roc for 2015-2024)
+│   └── day_12.roc      (day_25.roc for 2015-2024)
 ├── .env
 └── .gitignore
 ```
@@ -88,35 +88,47 @@ Level two of a puzzle can only be solved once level one has been answered correc
 
 ## :snowman: Solution Files
 
-Each day is a Roc module at `src/DayXX.roc` with a `level_one` and a `level_two` function. Each takes your puzzle input as a `Str` and returns the answer:
+Each day is a small Roc app at `src/day_XX.roc`. Its `main!` hands your solutions to `AoC.solve!` from this repository's Roc package ([package/AoC.roc](package/AoC.roc)), which reads your puzzle input from stdin, runs and times a level, and prints the answer. The layout follows [lukewilliamboswell/aoc-template](https://github.com/lukewilliamboswell/aoc-template).
 
 ```roc
-## Day 1: https://adventofcode.com/2026/day/1
-Day01 := [].{
-	level_one = |input| {
-		numbers = input.split_on("\n").map_try(U64.from_str) ?? crash "bad input"
-		numbers.sum()
-	}
-
-	level_two = |_input| ""
+app [main!] {
+	aoc: "https://github.com/ThinkSalat/advent-of-code-runner-roc/releases/download/aoc-package-0.1.0/….tar.zst",
+	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/….tar.zst",
 }
 
-expect Day01.level_one("1\n2\n3") == 6
+import aoc.AoC
+
+## Day 1: https://adventofcode.com/2026/day/1
+main! = |args| AoC.solve!(args, [level_one, level_two])
+
+level_one : Str -> Try(Str, _)
+level_one = |input| {
+	numbers = input.trim().split_on("
+").map_try(U64.from_str)?
+	Ok(numbers.sum().to_str())
+}
+
+level_two : Str -> Try(Str, _)
+level_two = |_input| Err(NotImplemented)
+
+expect level_one("1
+2
+3
+") == Ok("6")
 ```
 
-- `input` is your puzzle input without its final newline.
-- Return the answer as any value with a `to_str` method, such as a `Str` or a number. An empty string counts as "not solved yet" and is never submitted.
-- The module name must match the file name (`Day01` in `Day01.roc`).
-- Use `dbg` to print while debugging. Its output is shown in your terminal.
-- Without annotations, some type errors (such as calling a method `Str` doesn't have on `input`) are reported where the runner calls your function, in `src/.aocr-DayXX-N.roc`. Annotate the function (`level_one : Str -> _`) to have them reported in your file.
-- Add `expect`s below the module and run them with `roc test src/Day01.roc`.
+- Each level takes your puzzle input exactly as downloaded (including its final newline) and returns `Ok(answer)` or an `Err`. Use `?` to return parsing errors.
+- An `Err` is reported with its value, such as `LevelFailed(NotImplemented)`. An empty answer counts as "not solved yet" and is never submitted.
+- The last day has one level, so its `main!` passes `[level_one]`.
+- Use `dbg` to print while debugging. Its output is shown in your terminal. basic-cli exits with code 1 after a `dbg` runs, so the runner warns about it but still uses the answer.
+- Add `expect`s and run them with `roc test src/day_01.roc`.
+- Run a day without the runner with `roc src/day_01.roc < inputs/2026_01.txt`. It prints every level's answer and how long it took.
 
 How the runner runs your solution:
 
-1. It writes a small program next to your file (`src/.aocr-Day01-1.roc`) that reads the input, calls the level's function and prints the answer. It's deleted after the build and ignored in source control.
-2. It compiles that program with `roc build --opt=speed` into `.aocr-build/`, so compiler errors point at your file.
+1. It compiles `src/day_XX.roc` with `roc build --opt=speed` into `.aocr-build/`. Compiler warnings are shown, and errors stop the run.
+2. It runs the program as `<program> <level>` with your puzzle input on stdin. `AoC.solve!` prints how long the level's function took in nanoseconds, then the answer.
 3. Only the call to your function is timed, not the build, the process start-up or reading the input.
-4. Compile errors, `crash`es and an empty answer are reported as errors.
 
 ## :cloud_with_snow: Caching and Files
 
@@ -150,7 +162,13 @@ pnpm lint
 pnpm prettier
 ```
 
-The Roc solution templates live in `templates/template-solution.roc` and `templates/template-solution-last-day.roc`. The program generated around a solution is built by `createEntrySource` in [solutionRunner.js](src/solutions/solutionRunner.js).
+The Roc solution templates live in `templates/template-solution.roc` and `templates/template-solution-last-day.roc`.
+
+The Roc package that solution files import is in `package/`. Check and test it with `roc check package/main.roc` and `roc test package/AoC.roc`. To release a change:
+
+1. Bundle it: `roc bundle package/main.roc package/AoC.roc --output-dir dist`. The file name is the bundle's content hash.
+2. Upload the `.tar.zst` to a new GitHub release, e.g. `gh release create aoc-package-0.2.0 dist/<hash>.tar.zst`.
+3. Point both solution templates at the new URL. Existing projects keep the version they were created with, so keep the output of `AoC.solve!` compatible with the runner.
 
 ## :bell: Automation Compliance
 
