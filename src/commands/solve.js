@@ -30,7 +30,7 @@ import { autoUpdateReadme } from '../tables/autoUpdateReadme.js';
  * Execute the users solution file for the puzzle and return the result.
  */
 const executeUserSolution = async (day, level, input) => {
-  logger.festive('Executing your code');
+  logger.festive('Building and executing your code');
 
   // output a pending message to user if their code is taking a while.
   const timeout = setTimeout(() => {

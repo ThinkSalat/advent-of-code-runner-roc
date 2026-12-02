@@ -29,6 +29,9 @@ export const envOptions = {
   mockApiEnabled: 'AOC_MOCK_API_ENABLED',
   mockApiAnswerCorrect: 'AOC_MOCK_API_ANSWER_CORRECT',
   disableReadmeAutoSaveProgress: 'AOC_DISABLE_README_AUTO_SAVE_PROGRESS',
+  rocCommand: 'AOC_ROC_COMMAND',
+  rocOpt: 'AOC_ROC_OPT',
+  runnerSource: 'AOC_RUNNER_SOURCE',
 };
 
 /**
@@ -51,6 +54,14 @@ const readMetaFromPackageJson = async () => {
     version: packageJson.version,
     description: packageJson.description,
     homepage: packageJson.homepage,
+    // the dependency spec new projects use to install this package, e.g.
+    // github:owner/repo. AOC_RUNNER_SOURCE overrides it (e.g. link:../runner).
+    installSource:
+      process.env[envOptions.runnerSource] ||
+      packageJson.repository.url
+        .replace(/^git\+/, '')
+        .replace(/\.git$/, '')
+        .replace(/^https:\/\/github\.com\//, 'github:'),
   };
 };
 
@@ -67,8 +78,7 @@ const CONFIG = {
   aoc: {
     authenticationToken: process.env[envOptions.authenticationToken] || null,
     baseUrl: 'https://adventofcode.com',
-    userAgent:
-      'https://github.com/beakerandjake/advent-of-code-runner by beakerandjake',
+    userAgent: 'https://github.com/ThinkSalat/advent-of-code-runner-roc',
     rateLimiting: {
       defaultTimeoutMs: 300000,
     },
@@ -78,8 +88,14 @@ const CONFIG = {
       // also allows possibility that aoc doesn't run during a specific year.
       // also ensures that this package gets updates at least once a year to support
       // that years aoc and any changes that might be needed.
-      years: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025],
-      days: [...Array(25).keys()].map((x) => x + 1), // 1-25 expected to always be advent calendar, (except 2025 which has 12, may need to update this...)
+      years: [
+        2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026,
+      ],
+      // every day a puzzle can exist on. 2015-2024 used all 25 days.
+      days: [...Array(25).keys()].map((x) => x + 1),
+      // starting with this year the event runs for twelve days (Dec 1-12).
+      twelveDayEventsSince: 2025,
+      twelveDayEventDays: 12,
       levels: [1, 2],
     },
     mockApi: {
@@ -88,11 +104,13 @@ const CONFIG = {
     },
   },
   solutionRunner: {
-    levelFunctions: [
-      { key: 1, name: 'levelOne' },
-      { key: 2, name: 'levelTwo' },
-    ],
     cancelMessageDelayMs: 3000,
+  },
+  roc: {
+    // the roc executable used to build solutions.
+    command: process.env[envOptions.rocCommand] || 'roc',
+    // roc build optimization level: speed, size, dev or interpreter.
+    opt: process.env[envOptions.rocOpt] || 'speed',
   },
   paths: {
     readme: join(cwd, 'README.md'),
@@ -100,11 +118,7 @@ const CONFIG = {
     userDataFile: join(cwd, 'aocr-data.json'),
     inputsDir: join(cwd, 'inputs'),
     solutionsDir: join(cwd, 'src'),
-    solutionRunnerWorkerFile: join(
-      __dirname,
-      'solutions',
-      'solutionRunnerWorkerThread.js'
-    ),
+    buildDir: join(cwd, '.aocr-build'),
     templates: {
       gitignore: {
         source: join(__dirname, '..', 'templates', 'template-gitignore'),
@@ -127,13 +141,13 @@ const CONFIG = {
         __dirname,
         '..',
         'templates',
-        'template-solution.js'
+        'template-solution.roc'
       ),
       solutionLastDay: join(
         __dirname,
         '..',
         'templates',
-        'template-solution-last-day.js'
+        'template-solution-last-day.roc'
       ),
     },
   },

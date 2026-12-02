@@ -55,9 +55,9 @@ const getUserAnswers = async () => {
 };
 
 /**
- * Ensures package.json is created before installing npm packages.
+ * Ensures package.json is created before installing packages with pnpm.
  */
-const npmInit = async (year) => {
+const packagesInit = async (year) => {
   await createPackageJson(year);
   await installPackages();
 };
@@ -96,7 +96,7 @@ export const initAction = async () => {
   const { year, token } = await getUserAnswers();
   await wrapInSpinner(async () =>
     Promise.all([
-      npmInit(year),
+      packagesInit(year),
       deleteExistingInputFiles(),
       createDataFile(year),
       createDotEnv(token),

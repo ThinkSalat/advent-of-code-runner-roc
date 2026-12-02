@@ -1,30 +1,25 @@
-import { platform } from 'node:process';
 import { spawn } from 'node:child_process';
 import { getConfigValue } from '../config.js';
 import { logger } from '../logger.js';
 
 /**
- * Returns the npm command to execute for the specific platform.
- * Fixes ENOENT errors on windows.
- * @param {String} platform
- * @private
+ * The command used to install the users packages.
  */
-export const getNpmCommand = (platformName) =>
-  /^win/.test(platformName) ? 'npm.cmd' : 'npm';
+export const installCommand = 'pnpm install --prod';
 
 /**
- * Install packages for the user.
+ * Install packages for the user with pnpm.
  */
 export const installPackages = async () => {
-  // TODO test multiplatform support
-  // TODO can probably support yarn install too.
-  logger.debug('installing npm packages');
+  logger.debug('installing packages with pnpm');
   await new Promise((resolve, reject) => {
-    // run npm install command
-    const childProcess = spawn(getNpmCommand(platform), ['i', '--omit=dev'], {
+    // run through the shell so windows resolves pnpm.cmd / pnpm.exe
+    // (node refuses to spawn .cmd files without a shell, CVE-2024-27980).
+    const childProcess = spawn(installCommand, {
       cwd: getConfigValue('cwd'),
       stdio: ['ignore', 'ignore', 'pipe'],
       detached: false,
+      shell: true,
     });
 
     // we have to buffer the child process std err
@@ -45,7 +40,11 @@ export const installPackages = async () => {
       if (code === 0) {
         resolve();
       } else {
-        reject(new Error(`Failed to install npm packages: ${errBuffer}`));
+        reject(
+          new Error(
+            `Failed to install packages with pnpm (is pnpm installed? https://pnpm.io/installation): ${errBuffer}`
+          )
+        );
       }
     });
   });

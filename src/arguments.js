@@ -39,7 +39,7 @@ export const decorateName = (name, required) =>
 export const getDayArg = (required) =>
   new Argument(
     decorateName('day', required),
-    'The day of the puzzle to solve (1-25).'
+    'The day of the puzzle to solve (1-25, 1-12 since 2025).'
   ).argParser(intParser(getConfigValue('aoc.validation.days')));
 
 /**

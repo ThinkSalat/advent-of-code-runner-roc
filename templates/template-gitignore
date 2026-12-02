@@ -136,3 +136,6 @@ dist
 
 # advent of code input files
 inputs/
+
+# compiled roc solutions
+.aocr-build/

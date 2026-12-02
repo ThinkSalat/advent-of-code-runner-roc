@@ -1,19 +1,25 @@
 # :santa: Advent of Code {{year}} :christmas_tree:
 
-This repository contains solutions to [advent of code {{year}}](https://adventofcode.com/{{year}}) 
+This repository contains [Roc](https://www.roc-lang.org) solutions to [advent of code {{year}}](https://adventofcode.com/{{year}}) 
 
-_Created using [advent-of-code-runner](https://github.com/beakerandjake/advent-of-code-runner)_
+_Created using [advent-of-code-runner-roc](https://github.com/ThinkSalat/advent-of-code-runner-roc), a Roc reimagining of [advent-of-code-runner](https://github.com/beakerandjake/advent-of-code-runner)._
 
 ## Usage
-See [advent-of-code-runner](https://github.com/beakerandjake/advent-of-code-runner) for more information.
+Requires [Roc](https://www.roc-lang.org/install) and [pnpm](https://pnpm.io/installation) on your `PATH` (or set `AOC_ROC_COMMAND` in `.env`).
 
-### `npm run solve [day] [level]`
+Each day lives in `src/day_XX.roc`. Fill in `level_one` and `level_two`; the runner builds the file with `roc build`, runs it with the level as its argument and your puzzle input on stdin, and takes the last line printed to stdout as the answer. Only the run is timed, not the build. Set `AOC_ROC_OPT` to `dev` for faster builds (default `speed`).
+
+Run the `expect`s in a solution with `roc test src/day_XX.roc`.
+
+See [advent-of-code-runner-roc](https://github.com/ThinkSalat/advent-of-code-runner-roc) for more information.
+
+### `pnpm solve [day] [level]`
 Solve the specified puzzle and output the answer.
 
-### `npm run submit [day] [level]`
+### `pnpm submit [day] [level]`
 Submit the answer for the specified puzzle to advent of code.
 
-### `npm run stats`
+### `pnpm stats`
 Output a table to the terminal showing the current completion progress.
 
 <!--Please do not delete the following comments, they are required to save your stats to this file.-->

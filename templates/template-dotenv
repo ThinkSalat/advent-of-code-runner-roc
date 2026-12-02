@@ -5,3 +5,8 @@
 # If you created this project using advent-of-code-runner init, 
 # then your .gitignore already includes this file, your secret is safe.
 AOC_AUTHENTICATION_TOKEN={{authToken}}
+# Optional Roc settings.
+# AOC_ROC_COMMAND is the roc executable to build with (default: roc on your PATH).
+# AOC_ROC_COMMAND=roc
+# AOC_ROC_OPT is the roc build optimization: speed (default), size, dev or interpreter.
+# AOC_ROC_OPT=speed

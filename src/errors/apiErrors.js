@@ -75,7 +75,7 @@ export class EmptyResponseError extends UserError {
 export class ParsePostAnswerResponseError extends UserError {
   constructor(response, ...args) {
     super(
-      `Failed to parse the response from the server when submitting answer.\n\nRaw response html:\n\n${response}\n\nYou can help by submitting a bug report (https://github.com/beakerandjake/advent-of-code-runner/issues).`,
+      `Failed to parse the response from the server when submitting answer.\n\nRaw response html:\n\n${response}\n\nYou can help by submitting a bug report (https://github.com/ThinkSalat/advent-of-code-runner-roc/issues).`,
       ...args
     );
     this.name = 'ParsePostAnswerResponseError';

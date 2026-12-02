@@ -1,13 +1,15 @@
 {
-  "name": "advent-of-code-runner",
+  "name": "advent-of-code-runner-roc",
   "version": "1.9.0",
-  "description": "CLI for running and submitting Advent of Code Puzzles",
+  "description": "CLI for running and submitting Advent of Code puzzles solved in Roc (based on advent-of-code-runner)",
   "keywords": [
     "adventofcode",
     "advent of code",
     "aoc",
     "cli",
-    "advent of code cli"
+    "advent of code cli",
+    "roc",
+    "roc-lang"
   ],
   "type": "module",
   "files": [
@@ -15,23 +17,25 @@
     "templates"
   ],
   "main": "src/main.js",
-  "bin": "src/main.js",
+  "bin": {
+    "advent-of-code-runner-roc": "src/main.js"
+  },
   "scripts": {
-    "test": "NODE_OPTIONS=\"--experimental-vm-modules --no-warnings\" jest",
+    "test": "node --experimental-vm-modules --no-warnings node_modules/jest/bin/jest.js",
     "start": "node bin/start.js",
-    "lint": "eslint 'src/**/*.js' 'tests/**/*.js'",
+    "lint": "eslint src tests",
     "prettier": "prettier --check ."
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/beakerandjake/advent-of-code-runner.git"
+    "url": "git+https://github.com/ThinkSalat/advent-of-code-runner-roc.git"
   },
   "author": "beakerandjake <beakerandjake@users.noreply.github.com>",
   "license": "GPL-3.0-or-later",
   "bugs": {
-    "url": "https://github.com/beakerandjake/advent-of-code-runner/issues"
+    "url": "https://github.com/ThinkSalat/advent-of-code-runner-roc/issues"
   },
-  "homepage": "https://github.com/beakerandjake/advent-of-code-runner",
+  "homepage": "https://github.com/ThinkSalat/advent-of-code-runner-roc",
   "dependencies": {
     "@inquirer/prompts": "^3.3.0",
     "chalk": "^5.2.0",
@@ -59,6 +63,8 @@
     "prettier": "2.8.3"
   },
   "engines": {
-    "node": ">=18"
-  }
+    "node": ">=18",
+    "pnpm": ">=9"
+  },
+  "packageManager": "pnpm@11.15.0"
 }

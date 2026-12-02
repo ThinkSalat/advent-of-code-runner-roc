@@ -33,7 +33,7 @@ export const bold = (value) => `**${value}**`;
  */
 export const generateHeader = async (year) => {
   const solvedCount = await getSolvedCount(year);
-  const totalPuzzleCount = getTotalPuzzleCount();
+  const totalPuzzleCount = getTotalPuzzleCount(year);
   const solvedPercent = (solvedCount / totalPuzzleCount) * 100;
 
   if (!Number.isFinite(solvedPercent)) {

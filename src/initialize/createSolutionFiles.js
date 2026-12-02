@@ -4,6 +4,7 @@ import { getConfigValue } from '../config.js';
 import { logger } from '../logger.js';
 import { replaceTokens } from './replaceTokens.js';
 import { getSolutionFileName } from '../solutions/solutionRunner.js';
+import { getDaysForYear } from '../validation/validatePuzzle.js';
 
 /**
  * Maps tokens strings in the template project json file to fields of the args.
@@ -47,18 +48,11 @@ export const createSolutionFiles = async (year) => {
     readFile(getConfigValue('paths.templates.solutionLastDay'), 'utf8'),
   ]);
 
+  const days = getDaysForYear(year);
   return Promise.all([
     // all days but the last day share a default solution template.
-    ...doCreate(
-      basicTemplate,
-      year,
-      getConfigValue('aoc.validation.days').slice(0, -1)
-    ),
+    ...doCreate(basicTemplate, year, days.slice(0, -1)),
     // last day is special and needs a different solution template.
-    ...doCreate(
-      lastDayTemplate,
-      year,
-      getConfigValue('aoc.validation.days').slice(-1)
-    ),
+    ...doCreate(lastDayTemplate, year, days.slice(-1)),
   ]);
 };

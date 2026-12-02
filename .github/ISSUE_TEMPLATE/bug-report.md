@@ -32,4 +32,4 @@ If applicable, add screenshots to help explain your problem.
 Add any other context about the problem here.
 
 **Logs**
-Paste the activity from your command line. Redact if needed. Please use a higher log level such as `debug`. See [Advanced Configuration](https://github.com/beakerandjake/advent-of-code-runner#christmas_tree-advanced-configuration) on how to set log level.
+Paste the activity from your command line. Redact if needed. Please use a higher log level such as `debug`. See [Advanced Configuration](https://github.com/ThinkSalat/advent-of-code-runner-roc#christmas_tree-advanced-configuration) on how to set log level.

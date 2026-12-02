@@ -11,7 +11,28 @@ const {
   puzzleIsInFuture,
   getTotalPuzzleCount,
   puzzleHasLevel,
+  getDaysForYear,
 } = await import('../../src/validation/validatePuzzle.js');
+
+const range = (n) => [...Array(n).keys()].map((x) => x + 1);
+
+/**
+ * Mocks the aoc.validation config, defaulting to the real event shape.
+ */
+const mockValidationConfig = ({ days = range(25), levels = [1, 2] }) => {
+  const values = {
+    'aoc.validation.days': days,
+    'aoc.validation.levels': levels,
+    'aoc.validation.twelveDayEventsSince': 2025,
+    'aoc.validation.twelveDayEventDays': 12,
+  };
+  getConfigValue.mockImplementation((key) => {
+    if (!(key in values)) {
+      throw new Error(`unexpected getConfigValue call in test: ${key}`);
+    }
+    return values[key];
+  });
+};
 
 afterEach(() => {
   jest.resetAllMocks();
@@ -85,8 +106,7 @@ describe('validatePuzzle', () => {
   describe('getAllPuzzlesForYear()', () => {
     test('returns expected value', () => {
       const year = 2022;
-      getConfigValue.mockReturnValueOnce([1, 2, 3, 4, 5]);
-      getConfigValue.mockReturnValueOnce([1, 2, 3]);
+      mockValidationConfig({ days: [1, 2, 3, 4, 5], levels: [1, 2, 3] });
       const expected = [
         { year, day: 1, level: 1 },
         { year, day: 1, level: 2 },
@@ -111,18 +131,42 @@ describe('validatePuzzle', () => {
     test('calculates correctly', () => {
       const days = [1, 2, 3, 4, 5, 6];
       const levels = [1, 2, 3, 4];
-      getConfigValue.mockImplementation((key) => {
-        if (key === 'aoc.validation.days') {
-          return days;
-        }
-        if (key === 'aoc.validation.levels') {
-          return levels;
-        }
-        throw new Error('unexpected getConfigValue call in test');
-      });
-      const result = getTotalPuzzleCount();
+      mockValidationConfig({ days, levels });
+      const result = getTotalPuzzleCount(2022);
       // expect days 1-(n-1) have levels.length levels, while day n has 1 level.
       expect(result).toBe((days.length - 1) * levels.length + 1);
+    });
+
+    test.each([
+      [2015, 49],
+      [2024, 49],
+      [2025, 23],
+      [2026, 23],
+    ])('year %s has %s puzzles', (year, expected) => {
+      mockValidationConfig({});
+      expect(getTotalPuzzleCount(year)).toBe(expected);
+    });
+  });
+
+  describe('getDaysForYear()', () => {
+    test.each([2015, 2020, 2024])('%s has 25 days', (year) => {
+      mockValidationConfig({});
+      expect(getDaysForYear(year)).toEqual(range(25));
+    });
+
+    test.each([2025, 2026])('%s has 12 days', (year) => {
+      mockValidationConfig({});
+      expect(getDaysForYear(year)).toEqual(range(12));
+    });
+  });
+
+  describe('getAllPuzzlesForYear() twelve day events', () => {
+    test('last puzzle is day 12 level 1', () => {
+      mockValidationConfig({});
+      const puzzles = getAllPuzzlesForYear(2026);
+      expect(puzzles.at(-1)).toEqual({ year: 2026, day: 12, level: 1 });
+      expect(puzzles.at(-2)).toEqual({ year: 2026, day: 11, level: 2 });
+      expect(puzzles.some((x) => x.day > 12)).toBe(false);
     });
   });
 

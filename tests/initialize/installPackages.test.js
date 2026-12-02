@@ -8,7 +8,7 @@ jest.unstable_mockModule('node:child_process', () => ({ spawn: jest.fn() }));
 
 // import after mocks set up
 const { spawn } = await import('node:child_process');
-const { installPackages, getNpmCommand } = await import(
+const { installPackages, installCommand } = await import(
   '../../src/initialize/installPackages.js'
 );
 
@@ -103,18 +103,28 @@ describe('initialize', () => {
     });
   });
 
-  describe('getNpmCommand()', () => {
-    test.each([
-      ['npm', 'aix'],
-      ['npm', 'darwin'],
-      ['npm', 'freebsd'],
-      ['npm', 'linux'],
-      ['npm', 'openbsd'],
-      ['npm', 'sunos'],
-      ['npm.cmd', 'windows'],
-    ])('returns "%s" for platform "%s"', (expected, platform) => {
-      const result = getNpmCommand(platform);
-      expect(result).toBe(expected);
+  describe('installCommand', () => {
+    test('installs production packages with pnpm through the shell', async () => {
+      let exitCallback;
+      spawn.mockReturnValue({
+        stderr: { on: jest.fn() },
+        once: (key, callback) => {
+          if (key === 'exit') {
+            exitCallback = callback;
+          }
+        },
+      });
+
+      const promise = installPackages();
+      await Promise.resolve();
+      exitCallback(0);
+      await promise;
+
+      expect(installCommand).toBe('pnpm install --prod');
+      expect(spawn).toHaveBeenCalledWith(
+        installCommand,
+        expect.objectContaining({ shell: true })
+      );
     });
   });
 });

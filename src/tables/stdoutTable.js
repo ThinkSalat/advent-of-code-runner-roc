@@ -130,7 +130,7 @@ export const getAverageRow = async (year) => {
  */
 export const getSolvedRow = async (year) => {
   const solvedCount = await getSolvedCount(year);
-  const totalPuzzleCount = getTotalPuzzleCount();
+  const totalPuzzleCount = getTotalPuzzleCount(year);
   const solvedPercent = (solvedCount / totalPuzzleCount) * 100;
 
   if (!Number.isFinite(solvedPercent)) {

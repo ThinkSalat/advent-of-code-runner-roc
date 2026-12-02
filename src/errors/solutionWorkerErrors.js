@@ -1,17 +1,7 @@
 import { pathToFileURL } from 'node:url';
 
 /**
- * Error raised if the Solution Worker thread exits without posting an answer message.
- */
-export class SolutionWorkerExitWithoutAnswerError extends Error {
-  constructor(...args) {
-    super('Solution Worker Thread exited without returning an answer', ...args);
-    this.name = 'SolutionWorkerExitWithoutAnswerError';
-  }
-}
-
-/**
- * Error raised if Solution Worker is provided empty input.
+ * Error raised if the solution runner is provided empty input.
  */
 export class SolutionWorkerEmptyInputError extends Error {
   constructor(...args) {
@@ -21,24 +11,43 @@ export class SolutionWorkerEmptyInputError extends Error {
 }
 
 /**
- * Error raised if the Solution Worker gets invoked without required worker data
+ * Error raised if the roc compiler could not be started.
  */
-export class SolutionWorkerMissingDataError extends Error {
-  constructor(...args) {
-    super('Provided worker data is missing required fields', ...args);
-    this.name = 'SolutionWorkerMissingDataError';
+export class RocNotFoundError extends Error {
+  constructor(command, ...args) {
+    super(
+      `Could not run the Roc compiler ("${command}"). Install Roc (https://www.roc-lang.org/install) and make sure it is on your PATH, or set AOC_ROC_COMMAND to the full path of the roc executable.`,
+      ...args
+    );
+    this.name = 'RocNotFoundError';
   }
 }
 
 /**
- * Error raised if users solution returns an answer of the wrong type.
+ * Error raised if the users solution file fails to compile.
  */
-export class UserSolutionAnswerInvalidError extends Error {
-  constructor(answerType, fileName, functionName, ...args) {
+export class UserSolutionBuildError extends Error {
+  constructor(fileName, output, ...args) {
     super(
       [
-        `Your code returned an invalid answer of type: "${answerType}". Answer must be a string or a number.`,
-        `at ${functionName} (${pathToFileURL(fileName)})`,
+        `Your solution file failed to build (${pathToFileURL(fileName)}):`,
+        output,
+      ].join('\n\n'),
+      ...args
+    );
+    this.name = 'UserSolutionBuildError';
+  }
+}
+
+/**
+ * Error raised if users solution does not print an answer.
+ */
+export class UserSolutionAnswerInvalidError extends Error {
+  constructor(fileName, level, ...args) {
+    super(
+      [
+        `Your code did not print an answer for level ${level}. The last line your program writes to stdout must be the answer.`,
+        `at ${pathToFileURL(fileName)}`,
       ].join('\n    '),
       ...args
     );
@@ -74,36 +83,12 @@ const withOriginalErrorStack = (message, originalError) =>
   ].join('\n');
 
 /**
- * Error raised if a users solution function raises an error.
+ * Error raised if a users solution exits unsuccessfully (crash, Err from main!, etc).
  */
 export class UserSolutionThrewError extends Error {
   constructor(cause) {
     super('Your code raised the following Error:', { cause });
     this.message = withOriginalErrorStack(this.message, cause);
     this.name = 'UserSolutionThrewError';
-  }
-}
-
-/**
- * Error raised if a users solution has a syntax error.
- */
-export class UserSolutionSyntaxError extends Error {
-  constructor(cause) {
-    super('Your solution file has the following Syntax Error:', { cause });
-    this.message = withOriginalErrorStack(this.message, cause);
-    this.name = 'UserSolutionSyntaxError';
-  }
-}
-
-/**
- * Error raised if a users solution file is missing the required function.
- */
-export class UserSolutionMissingFunctionError extends Error {
-  constructor(functionName, ...args) {
-    super(
-      `Function not found. Your solution file must export function "${functionName}" as a named export.`,
-      ...args
-    );
-    this.name = 'UserSolutionMissingFunctionError';
   }
 }

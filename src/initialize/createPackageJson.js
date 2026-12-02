@@ -1,31 +1,20 @@
-import { readJson, writeJson } from 'fs-extra/esm';
-import { join } from 'node:path';
-import { exec } from 'node:child_process';
+import { pathExists, readJson, writeJson } from 'fs-extra/esm';
+import { basename, join } from 'node:path';
 import { getConfigValue } from '../config.js';
 import { logger } from '../logger.js';
 
 /**
- * Runs the npm init command to create a package.json file.
+ * Returns a valid package name based on the name of the directory.
  * @param {String} cwd
  */
-const execNpmInit = async (cwd) =>
-  new Promise((resolve, reject) => {
-    exec('npm init -y', { cwd }, (error) => {
-      if (error) {
-        reject(
-          new Error(`Failed to run npm init, exit code: ${error.code}`, {
-            cause: error,
-          })
-        );
-      } else {
-        logger.debug('created package.json file');
-        resolve();
-      }
-    });
-  });
+export const packageNameFromDir = (cwd) =>
+  basename(cwd)
+    .toLowerCase()
+    .replace(/[^a-z0-9-._~]+/g, '-')
+    .replace(/^[-._]+/, '') || 'advent-of-code';
 
 /**
- * Creates a package.json file in the cwd.
+ * Creates (or updates) the package.json file in the cwd.
  */
 export const createPackageJson = async (year) => {
   logger.debug('creating package.json file');
@@ -35,34 +24,38 @@ export const createPackageJson = async (year) => {
   }
 
   const cwd = getConfigValue('cwd');
-
-  // create the package json file.
-  await execNpmInit(cwd);
-
-  // now that the package json exists, load it, then modify it, then save it.
-  logger.debug('updating package.json file');
   const packageJsonPath = join(cwd, 'package.json');
-  const originalPackageJson = await readJson(packageJsonPath);
+
+  // keep anything the user already had if re-initializing a directory.
+  const originalPackageJson = (await pathExists(packageJsonPath))
+    ? await readJson(packageJsonPath)
+    : {};
 
   // update the original package json with values the user will need to run our cli
   const { main, ...updatedPackageJson } = {
+    name: packageNameFromDir(cwd),
+    version: '1.0.0',
+    private: true,
     ...originalPackageJson,
     type: 'module',
     description: `Solutions to Advent of Code ${year}`,
     scripts: {
-      solve: 'advent-of-code-runner solve',
-      submit: 'advent-of-code-runner submit',
-      stats: 'advent-of-code-runner stats',
-      auth: 'advent-of-code-runner auth',
-      import: 'advent-of-code-runner import',
-      help: 'advent-of-code-runner help',
+      ...originalPackageJson.scripts,
+      solve: 'advent-of-code-runner-roc solve',
+      submit: 'advent-of-code-runner-roc submit',
+      stats: 'advent-of-code-runner-roc stats',
+      auth: 'advent-of-code-runner-roc auth',
+      import: 'advent-of-code-runner-roc import',
+      help: 'advent-of-code-runner-roc help',
     },
     dependencies: {
       ...originalPackageJson.dependencies,
-      [getConfigValue('meta.name')]: `^${getConfigValue('meta.version')}`,
+      // not published to npm, installed straight from its git repository.
+      [getConfigValue('meta.name')]: getConfigValue('meta.installSource'),
     },
   };
 
   // save the updated package json file.
   await writeJson(packageJsonPath, updatedPackageJson, { spaces: '\t' });
+  logger.debug('saved package.json file');
 };

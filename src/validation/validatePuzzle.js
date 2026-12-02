@@ -15,12 +15,24 @@ export const puzzleIsInFuture = (year, day) => {
 };
 
 /**
+ * Returns the days which have puzzles in the year.
+ * Events from 2015-2024 ran for 25 days, since 2025 they run for 12.
+ * @param {Number} year
+ */
+export const getDaysForYear = (year) => {
+  const days = getConfigValue('aoc.validation.days');
+  return year >= getConfigValue('aoc.validation.twelveDayEventsSince')
+    ? days.slice(0, getConfigValue('aoc.validation.twelveDayEventDays'))
+    : days;
+};
+
+/**
  * Returns a collection of all puzzles available for the year.
  * Collection is sorted from earliest puzzle to latest puzzle.
  * @param {Number} year
  */
 export const getAllPuzzlesForYear = (year) => {
-  const days = getConfigValue('aoc.validation.days');
+  const days = getDaysForYear(year);
   const levels = getConfigValue('aoc.validation.levels');
   return [
     // days 1-(n-1) has L levels.
@@ -35,8 +47,8 @@ export const getAllPuzzlesForYear = (year) => {
 /**
  * Returns the total number of puzzles in advent of code.
  */
-export const getTotalPuzzleCount = () => {
-  const days = getConfigValue('aoc.validation.days');
+export const getTotalPuzzleCount = (year) => {
+  const days = getDaysForYear(year);
   const levels = getConfigValue('aoc.validation.levels');
   // Days 1-(n-1) have L levels, but day n has 1 level.
   return (days.length - 1) * levels.length + 1;
