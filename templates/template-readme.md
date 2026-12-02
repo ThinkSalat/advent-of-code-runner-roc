@@ -7,9 +7,9 @@ _Created using [advent-of-code-runner-roc](https://github.com/ThinkSalat/advent-
 ## Usage
 Requires [Roc](https://www.roc-lang.org/install) and [pnpm](https://pnpm.io/installation) on your `PATH` (or set `AOC_ROC_COMMAND` in `.env`).
 
-Each day lives in `src/day_XX.roc`. Fill in `level_one` and `level_two`; the runner builds the file with `roc build`, runs it with the level as its argument and your puzzle input on stdin, and takes the last line printed to stdout as the answer. Only the run is timed, not the build. Set `AOC_ROC_OPT` to `dev` for faster builds (default `speed`).
+Each day lives in `src/DayXX.roc`. Fill in `level_one` and `level_two`: each takes your puzzle input as a `Str` and returns the answer, as a `Str` or a number. The runner builds and runs it, and times only the call to your function. Set `AOC_ROC_OPT` to `dev` for faster builds (default `speed`).
 
-Run the `expect`s in a solution with `roc test src/day_XX.roc`.
+Run the `expect`s in a solution with `roc test src/DayXX.roc`.
 
 See [advent-of-code-runner-roc](https://github.com/ThinkSalat/advent-of-code-runner-roc) for more information.
 

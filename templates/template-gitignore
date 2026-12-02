@@ -139,3 +139,6 @@ inputs/
 
 # compiled roc solutions
 .aocr-build/
+
+# programs the runner generates around solutions while building them
+.aocr-*.roc

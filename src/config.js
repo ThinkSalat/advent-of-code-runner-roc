@@ -111,6 +111,9 @@ const CONFIG = {
     command: process.env[envOptions.rocCommand] || 'roc',
     // roc build optimization level: speed, size, dev or interpreter.
     opt: process.env[envOptions.rocOpt] || 'speed',
+    // the platform of the program generated around each solution.
+    platform:
+      'https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst',
   },
   paths: {
     readme: join(cwd, 'README.md'),

@@ -40,13 +40,13 @@ export class UserSolutionBuildError extends Error {
 }
 
 /**
- * Error raised if users solution does not print an answer.
+ * Error raised if users solution returns an empty answer.
  */
 export class UserSolutionAnswerInvalidError extends Error {
-  constructor(fileName, level, ...args) {
+  constructor(fileName, functionName, ...args) {
     super(
       [
-        `Your code did not print an answer for level ${level}. The last line your program writes to stdout must be the answer.`,
+        `Your ${functionName} returned an empty answer.`,
         `at ${pathToFileURL(fileName)}`,
       ].join('\n    '),
       ...args

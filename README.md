@@ -51,10 +51,10 @@ your-repository-folder/
 ├── pnpm-lock.yaml
 ├── README.md
 ├── src/
-│   ├── day_01.roc
-│   ├── day_02.roc
+│   ├── Day01.roc
+│   ├── Day02.roc
 │   ├── ...
-│   └── day_12.roc      (day_25.roc for 2015-2024)
+│   └── Day12.roc       (Day25.roc for 2015-2024)
 ├── .env
 └── .gitignore
 ```
@@ -88,29 +88,35 @@ Level two of a puzzle can only be solved once level one has been answered correc
 
 ## :snowman: Solution Files
 
-Each day is a Roc app at `src/day_XX.roc` using the [basic-cli](https://github.com/roc-lang/basic-cli) platform. Fill in `level_one` and `level_two`:
+Each day is a Roc module at `src/DayXX.roc` with a `level_one` and a `level_two` function. Each takes your puzzle input as a `Str` and returns the answer:
 
 ```roc
-Puzzle : { input : Str, lines : List(Str) }
+## Day 1: https://adventofcode.com/2026/day/1
+Day01 := [].{
+	level_one = |input| {
+		numbers = input.split_on("\n").map_try(U64.from_str) ?? crash "bad input"
+		numbers.sum()
+	}
 
-level_one : Puzzle -> Str
-level_one = |puzzle| {
-	numbers = puzzle.lines.map_try(U64.from_str) ?? crash "bad input"
-	numbers.sum().to_str()
+	level_two = |_input| ""
 }
+
+expect Day01.level_one("1\n2\n3") == 6
 ```
 
-- `puzzle.input` is the raw puzzle input and `puzzle.lines` is the input split on new lines.
-- Return the answer as a `Str` (use `.to_str()` on numbers). An empty string counts as "not solved yet" and is never submitted.
+- `input` is your puzzle input without its final newline.
+- Return the answer as any value with a `to_str` method, such as a `Str` or a number. An empty string counts as "not solved yet" and is never submitted.
+- The module name must match the file name (`Day01` in `Day01.roc`).
+- Use `dbg` to print while debugging. Its output is shown in your terminal.
+- Without annotations, some type errors (such as calling a method `Str` doesn't have on `input`) are reported where the runner calls your function, in `src/.aocr-DayXX-N.roc`. Annotate the function (`level_one : Str -> _`) to have them reported in your file.
+- Add `expect`s below the module and run them with `roc test src/Day01.roc`.
 
-How the runner talks to your program, in case you want to change the `main!` the template gives you:
+How the runner runs your solution:
 
-1. It compiles the file with `roc build --opt=speed` into `.aocr-build/`.
-2. It runs the binary as `<binary> <level>` with your puzzle input on stdin. The level is the **last** argument (on Windows basic-cli does not include the program name in `args`).
-3. The **last line printed to stdout is your answer**. Lines printed before it, and everything written to stderr (such as `dbg` output), are shown in your terminal.
-4. Compile errors, `crash`es, an `Err` returned from `main!`, and an empty answer are reported as errors.
-
-Add `expect`s to a solution file and run them with `roc test src/day_XX.roc`.
+1. It writes a small program next to your file (`src/.aocr-Day01-1.roc`) that reads the input, calls the level's function and prints the answer. It's deleted after the build and ignored in source control.
+2. It compiles that program with `roc build --opt=speed` into `.aocr-build/`, so compiler errors point at your file.
+3. Only the call to your function is timed, not the build, the process start-up or reading the input.
+4. Compile errors, `crash`es and an empty answer are reported as errors.
 
 ## :cloud_with_snow: Caching and Files
 
@@ -144,7 +150,7 @@ pnpm lint
 pnpm prettier
 ```
 
-The Roc solution templates live in `templates/template-solution.roc` and `templates/template-solution-last-day.roc`.
+The Roc solution templates live in `templates/template-solution.roc` and `templates/template-solution-last-day.roc`. The program generated around a solution is built by `createEntrySource` in [solutionRunner.js](src/solutions/solutionRunner.js).
 
 ## :bell: Automation Compliance
 

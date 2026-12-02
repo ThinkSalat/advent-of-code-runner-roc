@@ -3,15 +3,19 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { getConfigValue } from '../config.js';
 import { logger } from '../logger.js';
 import { replaceTokens } from './replaceTokens.js';
-import { getSolutionFileName } from '../solutions/solutionRunner.js';
+import {
+  getModuleName,
+  getSolutionFileName,
+} from '../solutions/solutionRunner.js';
 import { getDaysForYear } from '../validation/validatePuzzle.js';
 
 /**
- * Maps tokens strings in the template project json file to fields of the args.
+ * Maps tokens strings in the solution templates to fields of the args.
  */
 const tokens = [
   { match: '{{day}}', key: 'day' },
   { match: '{{year}}', key: 'year' },
+  { match: '{{module}}', key: 'module' },
 ];
 
 /**
@@ -24,7 +28,11 @@ const doCreate = (template, year, days) =>
   days.map((day) =>
     writeFile(
       getSolutionFileName(day),
-      replaceTokens(tokens, { year, day }, template),
+      replaceTokens(
+        tokens,
+        { year, day, module: getModuleName(day) },
+        template
+      ),
       'utf-8'
     )
   );
